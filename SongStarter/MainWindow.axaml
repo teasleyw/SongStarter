@@ -1,0 +1,82 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SongStarter.MainWindow"
+        Title="SongStarter"
+        Width="600" Height="700"
+        MinWidth="520" MinHeight="600"
+        Background="#16101f">
+
+    <ScrollViewer>
+        <StackPanel Margin="28" Spacing="18">
+
+            <StackPanel Spacing="2">
+                <TextBlock Text="SongStarter" FontSize="30" FontWeight="Bold" Foreground="#f5edff"/>
+                <TextBlock Text="Disco Night generator — MIDI for FL Studio + Vital"
+                           FontSize="14" Foreground="#9f8fb8"/>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,8,Auto">
+                <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
+                    <TextBlock Text="Key" Foreground="#c9bbdd"/>
+                    <ComboBox x:Name="KeyBox" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Grid.Row="0" Spacing="6">
+                    <TextBlock Text="Tempo (BPM)" Foreground="#c9bbdd"/>
+                    <NumericUpDown x:Name="BpmBox" Minimum="90" Maximum="140" Increment="1"
+                                   Value="118" FormatString="0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="0" Grid.Row="2" Spacing="6">
+                    <TextBlock Text="Seed" Foreground="#c9bbdd"/>
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <NumericUpDown Grid.Column="0" x:Name="SeedBox" Minimum="0" Maximum="999999"
+                                       Increment="1" Value="42" FormatString="0"/>
+                        <Button Grid.Column="2" x:Name="DiceButton" Content="🎲" FontSize="16"
+                                Click="OnRandomSeed" ToolTip.Tip="Random seed"/>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Grid.Row="2" Spacing="6">
+                    <TextBlock Text="Files" Foreground="#c9bbdd"/>
+                    <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
+                        <CheckBox x:Name="StemsCheck" Content="Stems" IsChecked="True"/>
+                        <CheckBox x:Name="CombinedCheck" Content="Combined" IsChecked="True"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Output folder" Foreground="#c9bbdd"/>
+                <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox Grid.Column="0" x:Name="OutputBox"/>
+                    <Button Grid.Column="2" Content="Browse…" Click="OnBrowse"/>
+                </Grid>
+            </StackPanel>
+
+            <Button x:Name="GenerateButton" Content="♪  Generate Disco MIDI"
+                    Click="OnGenerate"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    FontSize="17" FontWeight="SemiBold" Padding="0,12"
+                    Background="#e91e8c" Foreground="White" CornerRadius="8"/>
+
+            <TextBlock x:Name="StatusText" Foreground="#9f8fb8" TextWrapping="Wrap"/>
+
+            <ItemsControl x:Name="FileList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#241a33" CornerRadius="6" Padding="10,7" Margin="0,3"
+                                PointerPressed="OnFileDrag" Cursor="Hand">
+                            <TextBlock Text="{Binding}" Foreground="#e6dbf5" FontSize="13"/>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="FinderButton" Content="Show in Finder" Click="OnShowInFinder"
+                        IsEnabled="False"/>
+                <TextBlock Text="Drag a file above straight into FL Studio's Channel Rack,&#x0a;or drag from Finder."
+                           Foreground="#6f6187" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</Window>
