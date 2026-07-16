@@ -34,7 +34,7 @@ namespace SongStarter.Midi
 
         WriteChunk(fs, BuildTempoTrack(song));
         foreach (var t in tracks)
-          WriteChunk(fs, BuildInstrumentTrack(t));
+          WriteChunk(fs, BuildInstrumentTrack(t, song.LengthTicks));
       }
     }
 
@@ -54,7 +54,7 @@ namespace SongStarter.Midi
         (byte)((usPerQuarter >> 8) & 0xFF),
         (byte)(usPerQuarter & 0xFF)
       });
-      WriteEndOfTrack(b);
+      WriteEndOfTrack(b, song.LengthTicks);
       return b;
     }
 
@@ -66,7 +66,7 @@ namespace SongStarter.Midi
       public int Velocity;
     }
 
-    static List<byte> BuildInstrumentTrack(MidiTrack track)
+    static List<byte> BuildInstrumentTrack(MidiTrack track, int minLengthTicks)
     {
       var b = new List<byte>();
 
@@ -104,13 +104,13 @@ namespace SongStarter.Midi
         b.Add((byte)e.Velocity);
       }
 
-      WriteEndOfTrack(b);
+      WriteEndOfTrack(b, Math.Max(0, minLengthTicks - lastTick));
       return b;
     }
 
-    static void WriteEndOfTrack(List<byte> b)
+    static void WriteEndOfTrack(List<byte> b, int deltaTicks)
     {
-      WriteVarLen(b, 0);
+      WriteVarLen(b, deltaTicks);
       b.AddRange(new byte[] { 0xFF, 0x2F, 0x00 });
     }
 

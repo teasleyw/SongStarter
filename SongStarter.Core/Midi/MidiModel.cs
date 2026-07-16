@@ -35,6 +35,9 @@ namespace SongStarter.Midi
   {
     public double Bpm = 120.0;
     public int TicksPerQuarter = 480;
+    /// <summary>If > 0, every track's end-of-track is placed at least here, so DAWs
+    /// import the pattern at its intended length (e.g. exactly 4 bars for a loop).</summary>
+    public int LengthTicks = 0;
     public List<MidiTrack> Tracks = new List<MidiTrack>();
 
     public MidiTrack AddTrack(string name, int channel, int program)

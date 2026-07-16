@@ -60,6 +60,14 @@ namespace SongStarter
       return Progression[(bar - Verse) % 8];
     }
 
+    const int LoopBars = 4;
+
+    /// <summary>Loop harmony: Am7 | Dm7 | G7 | Cmaj7, wrapping back to Am7.</summary>
+    static Chord LoopChord(int bar)
+    {
+      return Progression[bar % LoopBars];
+    }
+
     static bool InChorus(int bar)
     {
       return (bar >= Chorus1 && bar < Breakdown) || (bar >= Chorus2 && bar < Button);
@@ -72,23 +80,48 @@ namespace SongStarter
 
     public static MidiSong Generate(SongOptions options)
     {
+      return options.LoopMode ? GenerateLoop(options) : GenerateFullSong(options);
+    }
+
+    public static MidiSong GenerateFullSong(SongOptions options)
+    {
       var rng = new Random(options.Seed);
-      var song = new MidiSong { Bpm = options.Bpm };
+      var song = new MidiSong { Bpm = options.Bpm, LengthTicks = (Button + 2) * Bar };
       BuildDrums(song.AddTrack("01 Drums", 9, -1), rng);
       BuildBass(song.AddTrack("02 Bass", 0, 39), rng);          // GM: Synth Bass 2
       BuildStabs(song.AddTrack("03 Chord Stabs", 1, 4), rng);   // GM: Electric Piano 1
       BuildPad(song.AddTrack("04 Pad", 2, 89), rng);            // GM: Warm Pad
       BuildStrings(song.AddTrack("05 Strings", 3, 48), rng);    // GM: String Ensemble
       BuildLead(song.AddTrack("06 Lead", 4, 81), rng);          // GM: Saw Lead
-
-      // Transpose everything except the drums (channel 9 is a fixed GM kit map)
-      if (options.Transpose != 0)
-        foreach (var track in song.Tracks)
-          if (track.Channel != 9)
-            foreach (var note in track.Notes)
-              note.Pitch += options.Transpose;
-
+      ApplyTranspose(song, options.Transpose);
       return song;
+    }
+
+    /// <summary>A seamless 4-bar loop at full groove energy. Every part resolves
+    /// back into bar 1: the bass walks chromatically to the root, the last stab
+    /// anticipates Am7, and the strings run up into their downbeat note.</summary>
+    public static MidiSong GenerateLoop(SongOptions options)
+    {
+      var rng = new Random(options.Seed);
+      var song = new MidiSong { Bpm = options.Bpm, LengthTicks = LoopBars * Bar };
+      BuildLoopDrums(song.AddTrack("01 Drums", 9, -1), rng);
+      BuildLoopBass(song.AddTrack("02 Bass", 0, 39), rng);
+      BuildLoopStabs(song.AddTrack("03 Chord Stabs", 1, 4), rng);
+      BuildLoopPad(song.AddTrack("04 Pad", 2, 89), rng);
+      BuildLoopStrings(song.AddTrack("05 Strings", 3, 48), rng);
+      BuildLoopLead(song.AddTrack("06 Lead", 4, 81), rng);
+      ApplyTranspose(song, options.Transpose);
+      return song;
+    }
+
+    // Transpose everything except the drums (channel 9 is a fixed GM kit map)
+    static void ApplyTranspose(MidiSong song, int semitones)
+    {
+      if (semitones == 0) return;
+      foreach (var track in song.Tracks)
+        if (track.Channel != 9)
+          foreach (var note in track.Notes)
+            note.Pitch += semitones;
     }
 
     /// <summary>Humanize: small random velocity wobble.</summary>
@@ -316,11 +349,10 @@ namespace SongStarter
       AddStrings(s, rng, Button * Bar, Bar * 2, N("A4"), 90);
     }
 
-    static void BuildLead(MidiTrack lead, Random rng)
+    // Chorus hook: {bar in phrase, 16th slot, length in 16ths, pitch}.
+    // Bars 0-3 sit over Am7 | Dm7 | G7 | Cmaj7, so they double as the loop hook.
+    static readonly int[][] Hook =
     {
-      // Chorus hook: {bar in phrase, 16th slot, length in 16ths, pitch}
-      var hook = new[]
-      {
         new[] { 0, 0, 2, N("A4") }, new[] { 0, 2, 2, N("C5") }, new[] { 0, 4, 3, N("E5") },
         new[] { 0, 8, 2, N("D5") }, new[] { 0, 10, 2, N("C5") }, new[] { 0, 12, 4, N("D5") },
 
@@ -342,13 +374,15 @@ namespace SongStarter
         new[] { 6, 8, 2, N("D5") }, new[] { 6, 10, 2, N("B4") }, new[] { 6, 12, 4, N("G#4") },
       };
 
+    static void BuildLead(MidiTrack lead, Random rng)
+    {
       foreach (int start in new[] { Chorus1, Chorus2 })
       {
         int accent = start == Chorus2 ? 6 : 0; // final chorus digs in a little harder
         for (int pass = 0; pass < 2; pass++)
         {
           int phrase = start + pass * 8;
-          foreach (var n in hook)
+          foreach (var n in Hook)
           {
             int vel = (n[1] == 0 || n[1] == 4 ? 104 : 96) + accent;
             lead.Add((phrase + n[0]) * Bar + n[1] * S16, n[2] * S16 - 20, n[3], V(rng, vel));
@@ -366,6 +400,112 @@ namespace SongStarter
       }
 
       lead.Add(Button * Bar, Bar * 2, N("A4"), 96);
+    }
+
+    // ---- 4-bar loop parts. No crashes, no fills that break the cycle; ----
+    // ---- every note ends inside bar 4 so the pattern loops seamlessly. ----
+
+    static void BuildLoopDrums(MidiTrack d, Random rng)
+    {
+      for (int bar = 0; bar < LoopBars; bar++)
+      {
+        int t0 = bar * Bar;
+        bool turnaround = bar == LoopBars - 1;
+
+        // Four-on-the-floor kick
+        for (int beat = 0; beat < 4; beat++)
+          d.Add(t0 + beat * Tpq, S16, Kick, V(rng, 118));
+
+        // Clap + snare backbeat on 2 and 4
+        foreach (int beat in new[] { 1, 3 })
+        {
+          d.Add(t0 + beat * Tpq, S16, Clap, V(rng, 96));
+          d.Add(t0 + beat * Tpq, S16, Snare, V(rng, 84));
+        }
+
+        // Offbeat open hats over closed 16ths — chorus-energy groove
+        for (int s = 0; s < 16; s++)
+        {
+          if (turnaround && s >= 14) continue; // clear space for the pickup
+          if (s % 4 == 2)
+            d.Add(t0 + s * S16, S16 - 10, OpenHat, V(rng, 88));
+          else
+            d.Add(t0 + s * S16, S16 - 20, ClosedHat, V(rng, s % 4 == 0 ? 82 : 60));
+        }
+
+        // Tambourine 8ths accenting the offbeat
+        for (int e = 0; e < 8; e++)
+          d.Add(t0 + e * S8, S16, Tambourine, V(rng, e % 2 == 1 ? 78 : 54));
+
+        // Two-16th snare pickup steering the loop back into beat 1
+        if (turnaround)
+        {
+          d.Add(t0 + 14 * S16, S16 - 10, Snare, V(rng, 74));
+          d.Add(t0 + 15 * S16, S16 - 10, Snare, V(rng, 88));
+        }
+      }
+    }
+
+    static void BuildLoopBass(MidiTrack bass, Random rng)
+    {
+      // The classic root/octave 8th pump; bar 4 walks chromatically back to the Am root
+      for (int bar = 0; bar < LoopBars; bar++)
+      {
+        var ch = LoopChord(bar);
+        var next = LoopChord(bar + 1);
+        int t0 = bar * Bar;
+        for (int e = 0; e < 8; e++)
+        {
+          int pitch = (e % 2 == 0) ? ch.Root : ch.Root + 12;
+          if (e == 7 && next.Root != ch.Root) pitch = next.Root - 1;
+          bass.Add(t0 + e * S8, S8 - 30, pitch, V(rng, e % 2 == 0 ? 102 : 90));
+        }
+      }
+    }
+
+    static void BuildLoopStabs(MidiTrack st, Random rng)
+    {
+      for (int bar = 0; bar < LoopBars; bar++)
+      {
+        var ch = LoopChord(bar);
+        int t0 = bar * Bar;
+        foreach (int s in new[] { 2, 6, 10, 14 })
+        {
+          // the loop's final upstroke anticipates the Am7 it lands back on
+          var voicing = (bar == LoopBars - 1 && s == 14) ? LoopChord(bar + 1).Voicing : ch.Voicing;
+          AddChord(st, rng, t0 + s * S16, S16 - 15, voicing, s == 2 ? 88 : 82);
+        }
+      }
+    }
+
+    static void BuildLoopPad(MidiTrack pad, Random rng)
+    {
+      for (int bar = 0; bar < LoopBars; bar++)
+        AddChord(pad, rng, bar * Bar, Bar - 30, LoopChord(bar).Voicing, 66);
+    }
+
+    static void BuildLoopStrings(MidiTrack s, Random rng)
+    {
+      AddStrings(s, rng, 0, 16 * S16 - 20, N("E5"), 80);
+      AddStrings(s, rng, Bar, 8 * S16 - 20, N("F5"), 80);
+      AddStrings(s, rng, Bar + 8 * S16, 8 * S16 - 20, N("D5"), 78);
+      AddStrings(s, rng, 2 * Bar, 8 * S16 - 20, N("D5"), 80);
+      AddStrings(s, rng, 2 * Bar + 8 * S16, 8 * S16 - 20, N("B4"), 78);
+      // Bar 4: hold the C, then the signature run-up back into the downbeat E
+      AddStrings(s, rng, 3 * Bar, 12 * S16 - 20, N("C5"), 80);
+      int[] run = { N("A4"), N("B4"), N("C5"), N("D5") };
+      for (int i = 0; i < 4; i++)
+        AddStrings(s, rng, 3 * Bar + (12 + i) * S16, S16 - 10, run[i], 84 + i * 4);
+    }
+
+    static void BuildLoopLead(MidiTrack lead, Random rng)
+    {
+      foreach (var n in Hook)
+      {
+        if (n[0] >= LoopBars) continue;
+        int vel = n[1] == 0 || n[1] == 4 ? 104 : 96;
+        lead.Add(n[0] * Bar + n[1] * S16, n[2] * S16 - 20, n[3], V(rng, vel));
+      }
     }
   }
 }

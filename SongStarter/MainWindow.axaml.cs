@@ -52,7 +52,8 @@ namespace SongStarter
         {
           Seed = (int)(SeedBox.Value ?? 42),
           Bpm = (double)(BpmBox.Value ?? 118),
-          Transpose = key.Transpose
+          Transpose = key.Transpose,
+          LoopMode = LoopRadio.IsChecked == true
         };
         string outDir = string.IsNullOrWhiteSpace(OutputBox.Text)
           ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Music", "SongStarter")
@@ -65,8 +66,10 @@ namespace SongStarter
         FileList.ItemsSource = _lastFiles.Select(Path.GetFileName).ToList();
         FinderButton.IsEnabled = _lastFiles.Count > 0;
         StatusText.Text = string.Format(
-          "Wrote {0} file(s) — Disco Night in {1} at {2:0} BPM, seed {3}.",
-          _lastFiles.Count, key.Name, options.Bpm, options.Seed);
+          "Wrote {0} file(s) — {1} in {2} at {3:0} BPM, seed {4}.",
+          _lastFiles.Count,
+          options.LoopMode ? "4-bar disco loop" : "Disco Night (full song)",
+          key.Name, options.Bpm, options.Seed);
       }
       catch (Exception ex)
       {

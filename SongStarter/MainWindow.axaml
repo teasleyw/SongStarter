@@ -15,6 +15,16 @@
                            FontSize="14" Foreground="#9f8fb8"/>
             </StackPanel>
 
+            <StackPanel Spacing="6">
+                <TextBlock Text="Mode" Foreground="#c9bbdd"/>
+                <StackPanel Orientation="Horizontal" Spacing="18">
+                    <RadioButton x:Name="LoopRadio" Content="4-bar loop" IsChecked="True"
+                                 Foreground="#e6dbf5" ToolTip.Tip="Seamless groove for pattern looping in FL"/>
+                    <RadioButton x:Name="FullRadio" Content="Full song (65 bars)"
+                                 Foreground="#e6dbf5" ToolTip.Tip="Complete arrangement with intro, choruses and breakdown"/>
+                </StackPanel>
+            </StackPanel>
+
             <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,8,Auto">
                 <StackPanel Grid.Column="0" Grid.Row="0" Spacing="6">
                     <TextBlock Text="Key" Foreground="#c9bbdd"/>
@@ -37,8 +47,10 @@
                 <StackPanel Grid.Column="2" Grid.Row="2" Spacing="6">
                     <TextBlock Text="Files" Foreground="#c9bbdd"/>
                     <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
-                        <CheckBox x:Name="StemsCheck" Content="Stems" IsChecked="True"/>
-                        <CheckBox x:Name="CombinedCheck" Content="Combined" IsChecked="True"/>
+                        <CheckBox x:Name="StemsCheck" Content="Stems" IsChecked="True"
+                                  ToolTip.Tip="One MIDI per part — drums split into kick, snare, hats etc., pitched at C5 so each drops straight onto a sampler channel"/>
+                        <CheckBox x:Name="CombinedCheck" Content="Combined" IsChecked="True"
+                                  ToolTip.Tip="Whole song in one MIDI; drums stay on the GM kit map (for FPC or a drum plugin)"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -73,7 +85,7 @@
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <Button x:Name="FinderButton" Content="Show in Finder" Click="OnShowInFinder"
                         IsEnabled="False"/>
-                <TextBlock Text="Drag a file above straight into FL Studio's Channel Rack,&#x0a;or drag from Finder."
+                <TextBlock Text="Drag a file above onto FL Studio's Channel Rack to make channels + pattern,&#x0a;or onto an existing channel (e.g. Vital) to load just that part."
                            Foreground="#6f6187" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
 
